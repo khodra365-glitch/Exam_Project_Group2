@@ -36,7 +36,7 @@ class _StudyPlannerHomeState extends State<StudyPlannerHome> {
   // Calculate total hours
   double get totalHours {
     return goals.fold(0.0, (sum, goal) {
-      return sum + goal['hours'];
+      return sum + (goal['hours'] as num).toDouble();
     });
   }
 
@@ -68,15 +68,21 @@ class _StudyPlannerHomeState extends State<StudyPlannerHome> {
     });
   }
 
-  // Add new goal
-  void addGoal() {
-    setState(() {
-      goals.add({
-        'subject': 'New Study Goal',
-        'hours': 1.0,
-        'done': false,
+  // Open the add goal screen
+  void addGoal() async {
+
+    final newGoal = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AddGoalScreen(),
+      ),
+    );
+
+    if (newGoal != null) {
+      setState(() {
+        goals.add(newGoal);
       });
-    });
+    }
   }
 
   @override
@@ -159,7 +165,7 @@ class _StudyPlannerHomeState extends State<StudyPlannerHome> {
                         var goal = goals[index];
 
                         bool isDone = goal['done'];
-                        double hours = goal['hours'];
+                        double hours = (goal['hours'] as num).toDouble();
 
                         return Card(
                           child: ListTile(
@@ -248,6 +254,170 @@ class StatCard extends StatelessWidget {
             ),
 
           ],
+        ),
+      ),
+    );
+  }
+}
+
+
+// Add Goal Screen
+class AddGoalScreen extends StatefulWidget {
+
+  const AddGoalScreen({super.key});
+
+  @override
+  State<AddGoalScreen> createState() => _AddGoalScreenState();
+}
+
+class _AddGoalScreenState extends State<AddGoalScreen> {
+
+  // Controllers for text fields
+  final subjectController = TextEditingController();
+  final hoursController = TextEditingController();
+
+  // Form key
+  final formKey = GlobalKey<FormState>();
+
+  // Save goal
+  void saveGoal() {
+
+    if (formKey.currentState!.validate()) {
+
+      String subject = subjectController.text.trim();
+      double hours = double.parse(hoursController.text.trim());
+
+      // Return goal to home screen
+      Navigator.pop(context, {
+        'subject': subject,
+        'hours': hours,
+        'done': false,
+      });
+    }
+  }
+
+  // Dispose controllers
+  @override
+  void dispose() {
+    subjectController.dispose();
+    hoursController.dispose();
+
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+
+      // App bar
+      appBar: AppBar(
+        title: const Text('Add Study Goal'),
+        backgroundColor: const Color.fromARGB(255, 52, 0, 165),
+        foregroundColor: Colors.white,
+      ),
+
+      // Form
+      body: Padding(
+        padding: const EdgeInsets.all(20.0),
+
+        child: Form(
+          key: formKey,
+
+          child: Column(
+            children: [
+
+              const Text(
+                'Create New Study Goal',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 25),
+
+              // Subject name
+              TextFormField(
+                controller: subjectController,
+
+                decoration: const InputDecoration(
+                  labelText: 'Subject Name',
+                  hintText: 'Enter subject name',
+                  border: OutlineInputBorder(),
+                ),
+
+                validator: (value) {
+
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter subject name';
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 20),
+
+              // Study hours
+              TextFormField(
+                controller: hoursController,
+
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+
+                decoration: const InputDecoration(
+                  labelText: 'Study Hours',
+                  hintText: 'Enter study hours',
+                  border: OutlineInputBorder(),
+                ),
+
+                validator: (value) {
+
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Please enter study hours';
+                  }
+
+                  double? hours = double.tryParse(value.trim());
+
+                  if (hours == null) {
+                    return 'Please enter a valid number';
+                  }
+
+                  if (hours <= 0) {
+                    return 'Hours must be greater than 0';
+                  }
+
+                  return null;
+                },
+              ),
+
+              const SizedBox(height: 25),
+
+              // Save button
+              SizedBox(
+                width: double.infinity,
+
+                child: ElevatedButton(
+                  onPressed: saveGoal,
+
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color.fromARGB(
+                      255,
+                      52,
+                      0,
+                      165,
+                    ),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.all(15),
+                  ),
+
+                  child: const Text('Save Goal'),
+                ),
+              ),
+
+            ],
+          ),
         ),
       ),
     );
